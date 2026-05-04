@@ -133,13 +133,25 @@ class Evaluator:
         self.require_coeff_space(outputs)
 
         # Copy redundant outputs so processing is independent
+        # SystemHandler outputs (solver.F) must keep original fields since solver.F
+        # directly references op.out (the original output fields). Other handlers
+        # (DictionaryHandler, FileHandler) get copies if they share outputs with
+        # SystemHandler, to prevent their process() methods from modifying solver.F
+        # layout/scales (e.g., changing to grid layout for output).
         outputs = set()
+        # First pass: reserve outputs for SystemHandler to keep originals
         for handler in handlers:
-            for task in handler.tasks:
-                if task['out'] in outputs:
-                    task['out'] = task['out'].copy()
-                else:
+            if isinstance(handler, SystemHandler):
+                for task in handler.tasks:
                     outputs.add(task['out'])
+        # Second pass: copy outputs for other handlers that conflict with reserved outputs
+        for handler in handlers:
+            if not isinstance(handler, SystemHandler):
+                for task in handler.tasks:
+                    if task['out'] in outputs:
+                        task['out'] = task['out'].copy()
+                    else:
+                        outputs.add(task['out'])
 
         # Process
         for handler in handlers:
