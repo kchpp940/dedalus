@@ -9,7 +9,6 @@ from .core.field import *
 from .core.operators import *
 from .core.problems import *
 from .core.timesteppers import *
-from .core.diagnostics import *
 
 # Temporary stuff
 from .extras.flow_tools import CFL, GlobalFlowProperty

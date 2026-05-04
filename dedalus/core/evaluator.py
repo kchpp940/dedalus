@@ -74,48 +74,6 @@ class Evaluator:
             raise ValueError(f"Parallel method '{parallel}' not recognized.")
         return self.add_handler(FileHandler(filename, self.dist, self.vars, **kw))
 
-    def add_diagnostics_handler(self, **kw):
-        """
-        Create a diagnostics handler and add to evaluator.
-        
-        This handler captures lightweight diagnostic snapshots (max, min, L2 norm,
-        NaN/Inf status) for Fields, Operators, or scalar expressions during solver runs.
-        Snapshots are stored in memory and can be retrieved later.
-        
-        Parameters
-        ----------
-        iter : int, optional
-            Iteration cadence for triggering snapshots.
-        sim_dt : float, optional
-            Simulation time cadence for triggering snapshots (IVP only).
-        wall_dt : float, optional
-            Wall time cadence for triggering snapshots.
-        dt_change_threshold : float, optional
-            Fractional change threshold for timestep-based triggering.
-            If provided, snapshots are triggered when timestep changes by more
-            than this fraction (e.g., 0.2 for 20% change).
-        custom_schedule : function, optional
-            Custom scheduling function returning boolean for triggering.
-        max_snapshots : int, optional
-            Maximum number of snapshots to store per task (default: 1000).
-            Older snapshots are discarded when this limit is reached.
-        
-        Returns
-        -------
-        DiagnosticsHandler
-            The created diagnostics handler.
-        
-        Examples
-        --------
-        >>> handler = solver.evaluator.add_diagnostics_handler(iter=10)
-        >>> handler.add_task(u, name='velocity')
-        >>> # Run solver...
-        >>> snapshots = handler.snapshots('velocity')
-        """
-        from .diagnostics import DiagnosticsHandler
-        DH = DiagnosticsHandler(self.dist, self.vars, **kw)
-        return self.add_handler(DH)
-
     def add_handler(self, handler):
         """Add a handler to evaluator."""
         self.handlers.append(handler)
