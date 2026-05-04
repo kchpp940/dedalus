@@ -130,29 +130,6 @@ class SolverBase:
             matrices = self.matrices
         subsystems.build_subproblem_matrices(self, subproblems, matrices)
 
-    def _build_F_handler(self, problem):
-        """
-        Build SystemHandler for evaluating RHS expressions (F) from problem equations.
-        
-        This method centralizes the F_handler creation logic that is common
-        across LBVP, NLBVP, and IVP solvers.
-        
-        Parameters
-        ----------
-        problem : Problem object
-            The problem containing equations with 'F' expressions.
-            
-        Returns
-        -------
-        fields : list
-            List of output fields from the SystemHandler (self.F).
-        """
-        F_handler = self.evaluator.add_system_handler(iter=1, group='F')
-        for eq in problem.eqs:
-            F_handler.add_task(eq['F'])
-        F_handler.build_system()
-        return F_handler.fields
-
 
 class EigenvalueSolver(SolverBase):
     """
@@ -370,7 +347,12 @@ class LinearBoundaryValueSolver(SolverBase):
         super().__init__(problem, **kw)
         self.subproblem_matsolvers = {}
         self.iteration = 0
-        self.F = self._build_F_handler(problem)
+        # Create RHS handler
+        F_handler = self.evaluator.add_system_handler(iter=1, group='F')
+        for eq in problem.eqs:
+            F_handler.add_task(eq['F'])
+        F_handler.build_system()
+        self.F = F_handler.fields
         logger.debug('Finished LBVP instantiation')
 
     def print_subproblem_ranks(self, subproblems=None):
@@ -466,7 +448,12 @@ class NonlinearBoundaryValueSolver(SolverBase):
         for pert, var in zip(problem.perturbations, problem.variables):
             pert.valid_modes[:] = var.valid_modes
         self.iteration = 0
-        self.F = self._build_F_handler(problem)
+        # Create RHS handler
+        F_handler = self.evaluator.add_system_handler(iter=1, group='F')
+        for eq in problem.eqs:
+            F_handler.add_task(eq['F'])
+        F_handler.build_system()
+        self.F = F_handler.fields
         logger.debug('Finished NLBVP instantiation')
 
     def print_subproblem_ranks(self, subproblems=None):
@@ -579,7 +566,12 @@ class InitialValueSolver(SolverBase):
         # Compute total modes
         local_modes = sum([prod(sp.shape) for sp in self.subproblems])
         self.total_modes = self.dist.comm.allreduce(local_modes, op=MPI.SUM)
-        self.F = self._build_F_handler(problem)
+        # Create RHS handler
+        F_handler = self.evaluator.add_system_handler(iter=1, group='F')
+        for eq in problem.eqs:
+            F_handler.add_task(eq['F'])
+        F_handler.build_system()
+        self.F = F_handler.fields
         # Initialize timestepper
         if isinstance(timestepper, str):
             timestepper = timesteppers.schemes[timestepper]

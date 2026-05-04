@@ -318,72 +318,9 @@ class Handler:
         """Add fields from a FieldSystem."""
         self.add_tasks(system.fields, **kw)
 
-    def get_task(self, index=-1):
-        """
-        Get a task dictionary by index.
-        
-        Parameters
-        ----------
-        index : int, optional
-            Task index (default: -1, last added task)
-            
-        Returns
-        -------
-        task : dict
-            Task dictionary containing 'operator', 'layout', 'name', 'scales', 'dtype'
-        """
-        return self.tasks[index]
-
-    def get_task_operator(self, index=-1):
-        """
-        Get the operator of a task by index.
-        
-        Parameters
-        ----------
-        index : int, optional
-            Task index (default: -1, last added task)
-            
-        Returns
-        -------
-        operator : Operator
-            Task operator (e.g., FutureField, Copy, etc.)
-        """
-        return self.tasks[index]['operator']
-
-    def process(self, **kw):
-        """
-        Process task outputs after evaluation.
-        
-        Subclasses should override this method to handle task outputs
-        (e.g., storing in a dictionary, writing to file, etc.).
-        The default implementation does nothing.
-        
-        Parameters
-        ----------
-        **kw : dict
-            Keyword arguments from evaluate_scheduled():
-            - iteration : int
-            - wall_time : float (IVP only)
-            - sim_time : float (IVP only)
-            - timestep : float (IVP only)
-        """
-        pass
-
 
 class DictionaryHandler(Handler):
-    """
-    Handler that stores task outputs in a dictionary for user access.
-    
-    Use Cases
-    ---------
-    - User-defined analysis tasks (via add_task)
-    - Flow diagnostics (GlobalFlowProperty, CFL)
-    
-    Key Features
-    ------------
-    - Outputs accessible via dictionary-like interface: handler[name]
-    - Fields stored in specified layout/scales during process()
-    """
+    """Handler that stores outputs in a dictionary."""
 
     def __init__(self, *args, **kw):
         Handler.__init__(self, *args, **kw)
@@ -391,45 +328,6 @@ class DictionaryHandler(Handler):
 
     def __getitem__(self, item):
         return self.fields[item]
-
-    def get_field(self, name):
-        """
-        Get a field by name.
-        
-        Parameters
-        ----------
-        name : str
-            Task name
-            
-        Returns
-        -------
-        field : Field
-            Output field for the named task
-        """
-        return self.fields[name]
-
-    def get_all_fields(self):
-        """
-        Get all output fields.
-        
-        Returns
-        -------
-        fields : dict_values
-            View of all output fields
-        """
-        return self.fields.values()
-
-    def keys(self):
-        """Get task names (dictionary-like interface)."""
-        return self.fields.keys()
-
-    def values(self):
-        """Get output fields (dictionary-like interface)."""
-        return self.fields.values()
-
-    def items(self):
-        """Get (name, field) pairs (dictionary-like interface)."""
-        return self.fields.items()
 
     def process(self, **kw):
         """Reference fields from dictionary."""
@@ -440,42 +338,13 @@ class DictionaryHandler(Handler):
 
 
 class SystemHandler(Handler):
-    """
-    Handler for system-level task evaluation with pre-bound output fields.
-    
-    Use Cases
-    ---------
-    - Internal RHS (Right-Hand Side) evaluation for solvers
-    - IVP/LBVP/NLBVP F-field computation
-    
-    Key Features
-    ------------
-    - Output fields created during build_system()
-    - Fields directly bound to operator outputs (op.out)
-    - process() does nothing (outputs already bound beforehand)
-    - self.fields is a list (ordered by task addition order)
-    
-    Notes
-    -----
-    Unlike DictionaryHandler:
-    - No scales/layout changes during process()
-    - No dictionary-like access (use self.fields list)
-    - Outputs must be explicitly converted by caller
-    """
+    """Handler that sets fields in a FieldSystem."""
 
     def build_system(self):
-        """
-        Build output fields and bind them to task operators.
-        
-        This method must be called before evaluation to create output fields
-        and bind them to the operator outputs. The fields are stored in
-        self.fields as a list, ordered by task addition.
-        
-        Returns
-        -------
-        self.fields : list
-            List of output fields (also accessible as self.fields
-        """
+        """Build FieldSystem and set task outputs."""
+        # nfields = len(self.tasks)
+        # names = ['sys'+str(i) for i in range(nfields)]
+        # self.system = FieldSystem(names, self.domain)
         self.fields = []
         for i, task in enumerate(self.tasks):
             op = task['operator']
@@ -484,14 +353,13 @@ class SystemHandler(Handler):
                 self.fields.append(op.out)
             else:
                 self.fields.append(op)
+            # field = Field(task['operator'].bases)
+            # task['operator'].out = self.system.fields[i]
+        #return self.system
 
     def process(self, **kw):
-        """
-        Process task outputs (no-op for SystemHandler).
-        
-        Since outputs are already bound during build_system(), this method
-        does nothing. The fields are accessed directly via self.fields.
-        """
+        """Gather fields into system."""
+        #self.system.gather()
         pass
 
 
