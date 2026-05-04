@@ -94,7 +94,7 @@ class GlobalFlowProperty:
         self.properties.add_task(property, layout='g', name=name)
         if precompute_integral:
             # Add integral under slightly obscured name
-            task_op = self.properties.tasks[-1]['operator']
+            task_op = self.properties.get_task_operator()
             integral_op = operators.Integrate(task_op)
             integral_name = '_{}_integral'.format(name)
             self.properties.add_task(integral_op, layout='g', name=integral_name)
@@ -198,7 +198,7 @@ class CFL:
             if (iteration-1) <= self.solver.initial_iteration:
                 return self.stored_dt
             # Sum across frequencies for each local grid point
-            local_freqs = sum(np.abs(field['g']) for field in self.frequencies.fields.values())
+            local_freqs = sum(np.abs(field['g']) for field in self.frequencies.values())
             # Compute new timestep from max frequency across all grid points
             max_global_freq = self.reducer.global_max(local_freqs)
             if max_global_freq == 0.:
