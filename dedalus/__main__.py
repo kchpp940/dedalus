@@ -3,7 +3,6 @@ Dedalus module interface.
 
 Usage:
     dedalus test [--report]
-    dedalus contracts [--report]
     dedalus bench
     dedalus cov
     dedalus get_config
@@ -19,13 +18,11 @@ if __name__ == "__main__":
     import tarfile
     from docopt import docopt
     from dedalus.tools import logging
-    from dedalus.tests import test, bench, cov, contracts
+    from dedalus.tests import test, bench, cov
 
     args = docopt(__doc__)
     if args['test']:
         sys.exit(test(report=args['--report']))
-    elif args['contracts']:
-        sys.exit(contracts(report=args['--report']))
     elif args['bench']:
         sys.exit(bench())
     elif args['cov']:

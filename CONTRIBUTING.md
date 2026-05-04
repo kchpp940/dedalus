@@ -19,16 +19,6 @@ Thank you for your interest in contributing to Dedalus! We welcome contributions
   ```sh
   python3 -m dedalus test
   ```
-- **Before modifying solver/evaluator/flow_tools core logic**, run the contract tests to verify critical invariants:
-  ```sh
-  python3 -m dedalus contracts
-  ```
-  These tests verify that:
-  - IVP/LBVP/NLBVP F_handler is properly registered in evaluator.handlers
-  - DictionaryHandler/FileHandler/SystemHandler share consistent scheduling semantics
-  - Future caching mechanism works correctly (id-based caching, store_last configuration)
-  - Field scales/layout are not modified during solver step/handler processing
-  - GlobalFlowProperty/CFL integrate properly with evaluator and MPI reducer
 - Open a pull request with a clear description of changes.
 - Feel free to open early/draft pull requests and ask for help!
 
